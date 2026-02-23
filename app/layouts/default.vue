@@ -2,6 +2,7 @@
 import { Heart, ShoppingCart, UserRound } from "lucide-vue-next";
 
 const { itemCount, openCart } = useCart();
+const { count: wishlistCount } = useWishlist();
 </script>
 
 <template>
@@ -27,9 +28,15 @@ const { itemCount, openCart } = useCart();
         </nav>
 
         <div class="flex items-center gap-6">
-          <NuxtLink to="/wishlist" class="icon-link">
+          <NuxtLink to="/wishlist" class="icon-link relative">
             <Heart :size="25" />
             <span>Wishlist</span>
+            <span
+              v-if="wishlistCount > 0"
+              class="absolute -right-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-500 px-1 text-[11px] font-semibold text-white"
+            >
+              {{ wishlistCount }}
+            </span>
           </NuxtLink>
 
           <NuxtLink to="/login" class="icon-link">

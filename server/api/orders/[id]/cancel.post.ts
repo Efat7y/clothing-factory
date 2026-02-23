@@ -4,13 +4,14 @@ type CancelOrderBody = {
 };
 
 const normalize = (value?: string) => value?.trim() || "";
+const normalizeEmail = (value?: string) => normalize(value).toLowerCase();
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
   const body = await readBody<CancelOrderBody>(event);
   const lookupPhone = normalizePhone(body.lookupPhone);
   const lookupPhones = phoneCandidates(body.lookupPhone);
-  const lookupEmail = normalize(body.lookupEmail);
+  const lookupEmail = normalizeEmail(body.lookupEmail);
   const requestIp = getClientIp(event);
 
   if (!id) {

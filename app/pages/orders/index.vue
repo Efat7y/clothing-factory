@@ -67,7 +67,7 @@ const selectedOrder = computed(() =>
 const isPendingOrder = (order: Order | null) => (order?.status ?? "pending") === "pending";
 const getLookupCredentials = () => ({
   lookupPhone: phone.value.trim(),
-  lookupEmail: email.value.trim() || undefined,
+  lookupEmail: normalizeEmail(email.value) || undefined,
 });
 const resolveErrorMessage = (err: unknown, fallback: string) => {
   const messageFromApi = (err as { data?: { statusMessage?: string } })?.data?.statusMessage;

@@ -4,6 +4,5 @@ export default defineEventHandler((event) => {
   if (!token || token !== "admin@site.com") {
     throw createError({ statusCode: 401 });
   }
-
   return { user: { email: token } };
 });

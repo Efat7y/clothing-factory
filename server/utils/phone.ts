@@ -1,13 +1,14 @@
-const ARABIC_INDIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-const EASTERN_ARABIC_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-
 const toWesternDigits = (value: string) => {
-  return value.replace(/[٠-٩۰-۹]/g, (char) => {
-    const arabicIndex = ARABIC_INDIC_DIGITS.indexOf(char);
-    if (arabicIndex >= 0) return String(arabicIndex);
+  return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (char) => {
+    const code = char.charCodeAt(0);
 
-    const easternIndex = EASTERN_ARABIC_DIGITS.indexOf(char);
-    if (easternIndex >= 0) return String(easternIndex);
+    if (code >= 0x0660 && code <= 0x0669) {
+      return String(code - 0x0660);
+    }
+
+    if (code >= 0x06f0 && code <= 0x06f9) {
+      return String(code - 0x06f0);
+    }
 
     return char;
   });

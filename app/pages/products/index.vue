@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
+import { Heart } from "lucide-vue-next";
 import { useProducts } from "~/composables/useProducts";
 
 definePageMeta({ layout: "default" });
 
 const { products, loading, error, fetchProducts } = useProducts();
+const { has, toggle } = useWishlist();
 const categoryLabelMap: Record<string, string> = {
   mens: "رجالي",
   youth: "شبابي",
@@ -23,6 +25,23 @@ const coverImage = (product: {
 const categoryLabel = (category?: string | null) => {
   const key = category || "mens";
   return categoryLabelMap[key] || key;
+};
+
+const toggleWishlist = (product: {
+  id: string;
+  name: string;
+  price: number;
+  category?: string | null;
+  image?: string | null;
+  images?: string[];
+}) => {
+  toggle({
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    category: product.category,
+    image: coverImage(product) || null,
+  });
 };
 
 onMounted(fetchProducts);
@@ -69,8 +88,17 @@ onMounted(fetchProducts);
         v-for="product in products"
         :key="product.id"
         :to="`/products/${product.id}`"
-        class="group overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:-translate-y-1 hover:border-blue-500"
+        class="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:-translate-y-1 hover:border-blue-500"
       >
+        <button
+          class="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-600 bg-slate-950/85 text-slate-300 transition hover:border-red-400 hover:text-red-400"
+          :class="has(product.id) ? 'border-red-500 text-red-400' : ''"
+          :aria-label="has(product.id) ? 'Remove from wishlist' : 'Add to wishlist'"
+          @click.prevent.stop="toggleWishlist(product)"
+        >
+          <Heart :size="16" :fill="has(product.id) ? 'currentColor' : 'none'" />
+        </button>
+
         <div class="h-44 overflow-hidden bg-slate-800">
           <img
             v-if="coverImage(product)"

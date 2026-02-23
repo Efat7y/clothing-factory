@@ -14,6 +14,15 @@ const isPlaceholderKey = (value?: string) => {
   );
 };
 
+const detectSupabaseKeyType = (value?: string) => {
+  const normalized = value?.trim() || "";
+  if (!normalized) return "missing";
+  if (normalized.startsWith("sb_publishable_")) return "publishable";
+  if (normalized.startsWith("sb_secret_")) return "secret";
+  if (normalized.startsWith("eyJ")) return "jwt";
+  return "unknown";
+};
+
 const decodeJwtPayload = (token?: string) => {
   const raw = token?.trim() || "";
   if (!raw) return null;
@@ -71,11 +80,19 @@ export const getServerSupabaseClientStrict = () => {
   const supabaseUrl = config.public.supabaseUrl;
   const hasServiceRoleKey = !isPlaceholderKey(serviceRoleKey);
   const resolvedKey = hasServiceRoleKey ? serviceRoleKey?.trim() : "";
+  const keyType = detectSupabaseKeyType(resolvedKey);
 
   if (!hasServiceRoleKey || !resolvedKey) {
     throw createError({
       statusCode: 500,
       statusMessage: "Server is missing NUXT_SUPABASE_SERVICE_ROLE_KEY.",
+    });
+  }
+
+  if (keyType === "publishable") {
+    throw createError({
+      statusCode: 500,
+      statusMessage: "NUXT_SUPABASE_SERVICE_ROLE_KEY is using sb_publishable key. Use service_role key.",
     });
   }
 

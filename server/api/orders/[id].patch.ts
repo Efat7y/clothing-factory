@@ -11,6 +11,7 @@ type UpdateOrderBody = {
 };
 
 const normalize = (value?: string | null) => value?.trim() || "";
+const normalizeEmail = (value?: string | null) => normalize(value).toLowerCase();
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
@@ -18,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   const lookupPhone = normalizePhone(body.lookupPhone);
   const lookupPhones = phoneCandidates(body.lookupPhone);
-  const lookupEmail = normalize(body.lookupEmail);
+  const lookupEmail = normalizeEmail(body.lookupEmail);
   const requestIp = getClientIp(event);
 
   if (!id) {
@@ -97,7 +98,7 @@ export default defineEventHandler(async (event) => {
     {
       customer,
       phone,
-      email: normalize(body.email) || null,
+      email: normalizeEmail(body.email) || null,
       size: normalize(body.size) || null,
       quantity: Math.max(1, Number(body.quantity ?? 1)),
       notes: normalize(body.notes) || null,
@@ -108,7 +109,7 @@ export default defineEventHandler(async (event) => {
     {
       customer,
       phone,
-      email: normalize(body.email) || null,
+      email: normalizeEmail(body.email) || null,
       size: normalize(body.size) || null,
       quantity: Math.max(1, Number(body.quantity ?? 1)),
       notes: normalize(body.notes) || null,
@@ -117,7 +118,7 @@ export default defineEventHandler(async (event) => {
     {
       customer,
       phone,
-      email: normalize(body.email) || null,
+      email: normalizeEmail(body.email) || null,
       size: normalize(body.size) || null,
       quantity: Math.max(1, Number(body.quantity ?? 1)),
       updated_at: new Date().toISOString(),
@@ -125,7 +126,7 @@ export default defineEventHandler(async (event) => {
     {
       customer,
       phone,
-      email: normalize(body.email) || null,
+      email: normalizeEmail(body.email) || null,
       size: normalize(body.size) || null,
       quantity: Math.max(1, Number(body.quantity ?? 1)),
     },

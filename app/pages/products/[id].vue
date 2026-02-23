@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
+import { Heart } from "lucide-vue-next";
 
 definePageMeta({ layout: "default" });
 
@@ -18,6 +19,7 @@ type Product = {
 const route = useRoute();
 const { $supabase } = useNuxtApp();
 const { addItem, openCart } = useCart();
+const { has, toggle } = useWishlist();
 
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -133,6 +135,18 @@ const addToCart = () => {
     category: categoryLabel.value,
   });
   openCart();
+};
+
+const toggleWishlist = () => {
+  if (!product.value) return;
+
+  toggle({
+    id: product.value.id,
+    name: product.value.name,
+    price: product.value.price,
+    category: product.value.category,
+    image: currentImage.value || product.value.image || null,
+  });
 };
 
 const normalizePhone = (value: string) => {
@@ -316,6 +330,15 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
             @click="addToCart"
           >
             Add to Cart
+          </button>
+
+          <button
+            class="flex w-full items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition"
+            :class="has(product?.id || '') ? 'border-red-500 bg-red-500/10 text-red-300 hover:bg-red-500/20' : 'border-slate-700 text-slate-200 hover:bg-slate-900'"
+            @click="toggleWishlist"
+          >
+            <Heart :size="16" :fill="has(product?.id || '') ? 'currentColor' : 'none'" />
+            {{ has(product?.id || '') ? "Remove from Wishlist" : "Add to Wishlist" }}
           </button>
 
           <div class="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
