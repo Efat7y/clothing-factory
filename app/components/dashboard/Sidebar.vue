@@ -8,6 +8,9 @@
       <NuxtLink to="/admin" class="link">Dashboard</NuxtLink>
       <NuxtLink to="/admin/orders" class="link">Orders</NuxtLink>
       <NuxtLink to="/admin/products" class="link">Products</NuxtLink>
+      <NuxtLink to="/admin/promotions" class="link">Promotions</NuxtLink>
+      <NuxtLink to="/admin/testimonials" class="link">Testimonials</NuxtLink>
+      <NuxtLink to="/admin/home-analytics" class="link">Home Analytics</NuxtLink>
     </nav>
   </aside>
 </template>

@@ -1,18 +1,39 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Heart } from "lucide-vue-next";
 import { useProducts } from "~/composables/useProducts";
 
 definePageMeta({ layout: "default" });
 
+const route = useRoute();
+const router = useRouter();
 const { products, loading, error, fetchProducts } = useProducts();
 const { has, toggle } = useWishlist();
-const categoryLabelMap: Record<string, string> = {
-  mens: "رجالي",
-  youth: "شبابي",
-  womens: "بناتي",
-  kids: "أطفالي",
+
+const allowedCategories = ["all", "mens", "youth", "womens", "kids"] as const;
+type CategoryKey = typeof allowedCategories[number];
+
+const categoryLabelMap: Record<CategoryKey, string> = {
+  all: "All",
+  mens: "Men",
+  youth: "Youth",
+  womens: "Women",
+  kids: "Kids",
 };
+
+const selectedCategory = computed<CategoryKey>(() => {
+  const queryValue = String(route.query.category || "all");
+  if ((allowedCategories as readonly string[]).includes(queryValue)) {
+    return queryValue as CategoryKey;
+  }
+  return "all";
+});
+
+const filteredProducts = computed(() => {
+  if (selectedCategory.value === "all") return products.value;
+  return products.value.filter((product) => (product.category || "mens") === selectedCategory.value);
+});
 
 const coverImage = (product: {
   image?: string | null;
@@ -23,8 +44,22 @@ const coverImage = (product: {
 };
 
 const categoryLabel = (category?: string | null) => {
-  const key = category || "mens";
+  const key = (category || "mens") as CategoryKey;
   return categoryLabelMap[key] || key;
+};
+
+const selectCategory = async (category: CategoryKey) => {
+  if (category === "all") {
+    await router.replace({ query: {} });
+    return;
+  }
+
+  await router.replace({
+    query: {
+      ...route.query,
+      category,
+    },
+  });
 };
 
 const toggleWishlist = (product: {
@@ -56,6 +91,18 @@ onMounted(fetchProducts);
       </p>
     </div>
 
+    <div class="flex flex-wrap gap-2">
+      <button
+        v-for="category in allowedCategories"
+        :key="category"
+        class="rounded-xl border px-4 py-2 text-sm font-medium transition"
+        :class="selectedCategory === category ? 'border-blue-500 bg-blue-500/20 text-white' : 'border-slate-700 text-slate-300 hover:border-slate-500'"
+        @click="selectCategory(category)"
+      >
+        {{ categoryLabelMap[category] }}
+      </button>
+    </div>
+
     <div
       v-if="loading"
       class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
@@ -74,10 +121,10 @@ onMounted(fetchProducts);
       {{ error }}
     </div>
     <div
-      v-else-if="products.length === 0"
+      v-else-if="filteredProducts.length === 0"
       class="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-slate-400"
     >
-      No products found.
+      No products found for {{ categoryLabelMap[selectedCategory] }}.
     </div>
 
     <div
@@ -85,7 +132,7 @@ onMounted(fetchProducts);
       class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
     >
       <NuxtLink
-        v-for="product in products"
+        v-for="product in filteredProducts"
         :key="product.id"
         :to="`/products/${product.id}`"
         class="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:-translate-y-1 hover:border-blue-500"
@@ -107,9 +154,9 @@ onMounted(fetchProducts);
           >
           <div
             v-else
-            class="flex h-full items-center justify-center text-5xl text-slate-600"
+            class="flex h-full items-center justify-center text-slate-500"
           >
-            📦
+            No image
           </div>
         </div>
 
