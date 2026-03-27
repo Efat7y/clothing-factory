@@ -8,6 +8,7 @@ definePageMeta({
 
 const route = useRoute();
 const { $supabase } = useNuxtApp();
+const { t } = useSiteI18n();
 
 type Product = {
   id: string;
@@ -19,12 +20,12 @@ type Product = {
   description?: string;
 };
 
-const categoryLabelMap: Record<string, string> = {
-  mens: "رجالي",
-  youth: "شبابي",
-  womens: "بناتي",
-  kids: "أطفالي",
-};
+const categoryLabelMap = computed<Record<string, string>>(() => ({
+  mens: t("category.mens"),
+  youth: t("category.youth"),
+  womens: t("category.womens"),
+  kids: t("category.kids"),
+}));
 
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -33,11 +34,7 @@ const activeIndex = ref(0);
 
 const galleryImages = computed(() => {
   if (!product.value) return [];
-
-  const list = Array.isArray(product.value.images)
-    ? product.value.images.filter(Boolean)
-    : [];
-
+  const list = Array.isArray(product.value.images) ? product.value.images.filter(Boolean) : [];
   if (list.length) return list;
   if (product.value.image) return [product.value.image];
   return [];
@@ -47,7 +44,7 @@ const currentImage = computed(() => galleryImages.value[activeIndex.value] || ""
 const hasMultipleImages = computed(() => galleryImages.value.length > 1);
 const categoryLabel = computed(() => {
   const key = product.value?.category || "mens";
-  return categoryLabelMap[key] || key;
+  return categoryLabelMap.value[key] || key;
 });
 
 const nextImage = () => {
@@ -57,8 +54,7 @@ const nextImage = () => {
 
 const prevImage = () => {
   if (!galleryImages.value.length) return;
-  activeIndex.value =
-    (activeIndex.value - 1 + galleryImages.value.length) % galleryImages.value.length;
+  activeIndex.value = (activeIndex.value - 1 + galleryImages.value.length) % galleryImages.value.length;
 };
 
 const setImage = (index: number) => {
@@ -68,21 +64,16 @@ const setImage = (index: number) => {
 const fetchProduct = async () => {
   try {
     const id = route.params.id as string;
-    const { data, error: fetchError } = await $supabase
-      .from("products")
-      .select("*")
-      .eq("id", id)
-      .single();
+    const { data, error: fetchError } = await $supabase.from("products").select("*").eq("id", id).single();
 
     if (fetchError || !data) {
-      error.value = "Product not found";
+      error.value = t("admin.productNotFound");
       return;
     }
 
     product.value = data as Product;
-  } catch (err) {
-    console.error(err);
-    error.value = "Failed to load product";
+  } catch {
+    error.value = t("admin.loadProductFailed");
   } finally {
     loading.value = false;
   }
@@ -126,9 +117,9 @@ onMounted(fetchProduct);
           >
           <div
             v-else
-            class="flex h-full items-center justify-center text-7xl text-slate-600"
+            class="flex h-full items-center justify-center text-slate-500"
           >
-            📦
+            {{ t("admin.noImage") }}
           </div>
 
           <button
@@ -136,14 +127,14 @@ onMounted(fetchProduct);
             class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-slate-900/80 px-3 py-2 text-white ring-1 ring-slate-700 hover:bg-slate-800"
             @click="prevImage"
           >
-            ‹
+            &lt;
           </button>
           <button
             v-if="hasMultipleImages"
             class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-slate-900/80 px-3 py-2 text-white ring-1 ring-slate-700 hover:bg-slate-800"
             @click="nextImage"
           >
-            ›
+            &gt;
           </button>
         </div>
 
@@ -176,7 +167,7 @@ onMounted(fetchProduct);
         </p>
 
         <p class="max-w-prose leading-relaxed text-slate-400">
-          {{ product?.description || "No description available." }}
+          {{ product?.description || t("admin.noDescriptionAvailable") }}
         </p>
       </div>
     </div>

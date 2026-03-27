@@ -2,6 +2,7 @@
 import { computed } from "vue";
 
 const emit = defineEmits(["delete"]);
+const { t } = useSiteI18n();
 
 const { product } = defineProps<{
   product: {
@@ -14,9 +15,13 @@ const { product } = defineProps<{
   };
 }>();
 
-const coverImage = computed(() => {
-  return product?.images?.[0] || product?.image || "";
-});
+const coverImage = computed(() => product?.images?.[0] || product?.image || "");
+const categoryLabelMap = computed<Record<string, string>>(() => ({
+  mens: t("category.mens"),
+  youth: t("category.youth"),
+  womens: t("category.womens"),
+  kids: t("category.kids"),
+}));
 </script>
 
 <template>
@@ -34,7 +39,7 @@ const coverImage = computed(() => {
         v-else
         class="flex h-full items-center justify-center text-slate-500"
       >
-        No Image
+        {{ t("admin.noImage") }}
       </div>
     </div>
 
@@ -43,7 +48,7 @@ const coverImage = computed(() => {
         {{ product.name }}
       </h3>
       <p class="text-xs text-slate-400">
-        {{ product.category || "mens" }}
+        {{ categoryLabelMap[product.category || "mens"] || (product.category || "mens") }}
       </p>
       <p class="text-blue-400">
         EGP {{ product.price }}
@@ -54,13 +59,13 @@ const coverImage = computed(() => {
           :to="`/admin/products/${product.id}/edit`"
           class="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-blue-500"
         >
-          Edit
+          {{ t("admin.edit") }}
         </NuxtLink>
         <button
           class="rounded-lg bg-red-500/15 px-3 py-2 text-sm font-medium text-red-300 hover:bg-red-500/25"
           @click="emit('delete', product.id)"
         >
-          Delete
+          {{ t("admin.delete") }}
         </button>
       </div>
     </div>

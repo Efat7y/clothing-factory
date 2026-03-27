@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { useOrders } from "~/composables/useOrders";
 
 definePageMeta({
@@ -8,6 +8,7 @@ definePageMeta({
 });
 
 const { orders, loading, fetchOrders, deleteOrder } = useOrders();
+const { t } = useSiteI18n();
 const showConfirm = ref(false);
 const selectedId = ref<string | null>(null);
 
@@ -22,7 +23,6 @@ const confirmDelete = async () => {
   await deleteOrder(selectedId.value);
   showConfirm.value = false;
   selectedId.value = null;
-
   await fetchOrders();
 };
 
@@ -31,25 +31,21 @@ onMounted(fetchOrders);
 
 <template>
   <div class="space-y-8">
-    <!-- Header -->
     <div>
-      <h1 class="text-3xl font-bold text-white">Orders</h1>
-      <p class="text-slate-400 mt-1">Manage customer orders</p>
+      <h1 class="text-3xl font-bold text-white">{{ t("admin.orders") }}</h1>
+      <p class="mt-1 text-slate-400">{{ t("admin.manageOrders") }}</p>
     </div>
 
-    <!-- Loading -->
     <OrdersTableSkeleton v-if="loading" />
 
-    <!-- Empty -->
     <UiEmptyState
       v-else-if="orders.length === 0"
-      title="No orders yet"
-      description="Once customers start ordering, you'll see them here."
+      :title="t('admin.noOrders')"
+      :description="t('admin.noOrdersDesc')"
     >
-      <template #icon>🧾</template>
+      <template #icon>O</template>
     </UiEmptyState>
 
-    <!-- Table -->
     <div v-else class="rounded-2xl border border-slate-800 bg-slate-900">
       <div
         v-for="order in orders"
@@ -58,33 +54,32 @@ onMounted(fetchOrders);
       >
         <div>
           <p class="font-medium text-white">
-            {{ order.product_name || "Product" }}
+            {{ order.product_name || t("admin.productFallback") }}
           </p>
           <p class="text-sm text-slate-400">
-            {{ order.customer || "Customer" }} - {{ order.phone || "-" }}
+            {{ order.customer || t("admin.customerFallback") }} - {{ order.phone || "-" }}
           </p>
           <p class="text-xs text-slate-500">
-            Email: {{ order.email || "-" }}
+            {{ t("admin.emailLabel") }}: {{ order.email || "-" }}
           </p>
           <p class="text-xs text-slate-500">
-            Size: {{ order.size || "-" }} | Qty: {{ order.quantity || 1 }} | Status: {{ order.status || "pending" }}
+            {{ t("admin.sizeLabel") }}: {{ order.size || "-" }} | {{ t("admin.qtyLabel") }}: {{ order.quantity || 1 }} | {{ t("admin.statusLabel") }}: {{ order.status || t("orders.pending") }}
           </p>
         </div>
 
         <button
-          class="px-4 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition"
+          class="rounded-xl bg-red-500/10 px-4 py-2 text-red-400 transition hover:bg-red-500/20"
           @click="askDelete(order.id)"
         >
-          Delete
+          {{ t("admin.delete") }}
         </button>
       </div>
     </div>
 
-    <!-- Confirm Modal -->
     <ConfirmModal
       v-if="showConfirm"
-      title="Delete order?"
-      message="This action cannot be undone."
+      :title="t('admin.deleteOrderTitle')"
+      :message="t('admin.deleteOrderMessage')"
       @cancel="showConfirm = false"
       @confirm="confirmDelete"
     />

@@ -10,16 +10,17 @@ definePageMeta({
 type AnalyticsPeriod = "week" | "month" | "all";
 
 const { loading, error, events, fetchEvents } = useHomeAnalytics();
+const { t } = useSiteI18n();
 const selectedPeriod = ref<AnalyticsPeriod>("month");
 const seeding = ref(false);
 const seedMessage = ref<string | null>(null);
 const seedError = ref<string | null>(null);
 
-const periodOptions: Array<{ value: AnalyticsPeriod; label: string }> = [
-  { value: "week", label: "7 Days" },
-  { value: "month", label: "30 Days" },
-  { value: "all", label: "All Time" },
-];
+const periodOptions = computed<Array<{ value: AnalyticsPeriod; label: string }>>(() => [
+  { value: "week", label: t("admin.period.week") },
+  { value: "month", label: t("admin.period.month") },
+  { value: "all", label: t("admin.period.all") },
+]);
 
 const eventCounts = computed(() => {
   const counts: Record<string, number> = {};
@@ -41,9 +42,7 @@ const topProducts = computed(() => {
     if (!["product_open", "add_to_cart", "wishlist_toggle"].includes(event.event_name)) continue;
     counts.set(event.product_id, (counts.get(event.product_id) || 0) + 1);
   }
-  return Array.from(counts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8);
+  return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
 });
 
 const setPeriod = async (period: AnalyticsPeriod) => {
@@ -66,9 +65,14 @@ const seedDemoData = async () => {
       method: "POST",
     });
 
-    seedMessage.value = `Done. Promotions: +${result.insertedPromotions}${result.skippedPromotions ? " (skipped existing)" : ""}, Testimonials: +${result.insertedTestimonials}${result.skippedTestimonials ? " (skipped existing)" : ""}.`;
+    seedMessage.value = t("admin.seedSummary", {
+      promotions: result.insertedPromotions,
+      promotionsSkipped: result.skippedPromotions ? t("admin.skippedExisting") : "",
+      testimonials: result.insertedTestimonials,
+      testimonialsSkipped: result.skippedTestimonials ? t("admin.skippedExisting") : "",
+    });
   } catch (err: unknown) {
-    seedError.value = err instanceof Error ? err.message : "Failed to seed data";
+    seedError.value = err instanceof Error ? err.message : t("admin.seedFailed");
   } finally {
     seeding.value = false;
   }
@@ -82,8 +86,8 @@ onMounted(async () => {
 <template>
   <div class="space-y-8">
     <div>
-      <h1 class="text-3xl font-bold text-white">Home Analytics</h1>
-      <p class="mt-1 text-slate-400">Track homepage behavior and conversion actions.</p>
+      <h1 class="text-3xl font-bold text-white">{{ t("admin.homeAnalyticsTitle") }}</h1>
+      <p class="mt-1 text-slate-400">{{ t("admin.homeAnalyticsSubtitle") }}</p>
       <div class="mt-4 flex flex-wrap gap-2">
         <button
           v-for="option in periodOptions"
@@ -99,7 +103,7 @@ onMounted(async () => {
           :disabled="seeding"
           @click="seedDemoData"
         >
-          {{ seeding ? "Seeding..." : "Seed Demo Data" }}
+          {{ seeding ? t("admin.seeding") : t("admin.seedDemo") }}
         </button>
       </div>
       <p v-if="seedMessage" class="mt-3 text-sm text-emerald-300">{{ seedMessage }}</p>
@@ -110,26 +114,26 @@ onMounted(async () => {
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Events</p>
+        <p class="text-xs uppercase tracking-wider text-slate-400">{{ t("admin.events") }}</p>
         <p class="mt-2 text-3xl font-black text-white">{{ totalEvents }}</p>
       </div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Unique Sessions</p>
+        <p class="text-xs uppercase tracking-wider text-slate-400">{{ t("admin.uniqueSessions") }}</p>
         <p class="mt-2 text-3xl font-black text-white">{{ uniqueSessions }}</p>
       </div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Add To Cart</p>
+        <p class="text-xs uppercase tracking-wider text-slate-400">{{ t("admin.addToCart") }}</p>
         <p class="mt-2 text-3xl font-black text-white">{{ addToCartCount }}</p>
       </div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">CTA Clicks</p>
+        <p class="text-xs uppercase tracking-wider text-slate-400">{{ t("admin.ctaClicks") }}</p>
         <p class="mt-2 text-3xl font-black text-white">{{ ctaClicks }}</p>
       </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 class="text-lg font-semibold text-white">Event Breakdown</h2>
+        <h2 class="text-lg font-semibold text-white">{{ t("admin.eventBreakdown") }}</h2>
         <div v-if="loading" class="mt-3 space-y-2">
           <div v-for="i in 5" :key="i" class="h-8 animate-pulse rounded bg-slate-800" />
         </div>
@@ -143,11 +147,11 @@ onMounted(async () => {
             <span class="font-semibold text-white">{{ count }}</span>
           </div>
         </div>
-        <p v-else class="mt-3 text-sm text-slate-400">No event data yet.</p>
+        <p v-else class="mt-3 text-sm text-slate-400">{{ t("admin.noEventData") }}</p>
       </section>
 
       <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 class="text-lg font-semibold text-white">Top Products By Interaction</h2>
+        <h2 class="text-lg font-semibold text-white">{{ t("admin.topProductsByInteraction") }}</h2>
         <div v-if="loading" class="mt-3 space-y-2">
           <div v-for="i in 5" :key="i" class="h-8 animate-pulse rounded bg-slate-800" />
         </div>
@@ -157,11 +161,11 @@ onMounted(async () => {
             :key="productId"
             class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm"
           >
-            <span class="text-slate-300">Product #{{ productId }}</span>
+            <span class="text-slate-300">{{ t("admin.productNumber", { id: productId }) }}</span>
             <span class="font-semibold text-white">{{ count }}</span>
           </div>
         </div>
-        <p v-else class="mt-3 text-sm text-slate-400">No product interactions yet.</p>
+        <p v-else class="mt-3 text-sm text-slate-400">{{ t("admin.noProductInteractions") }}</p>
       </section>
     </div>
   </div>

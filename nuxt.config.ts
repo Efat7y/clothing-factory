@@ -3,6 +3,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     supabaseServiceRoleKey: "",
+    adminEmail: "admin@site.com",
     public: {
       supabaseUrl: "",
       supabaseKey: "",

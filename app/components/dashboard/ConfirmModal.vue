@@ -1,32 +1,35 @@
-<template>
-  <div class="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-    <div class="bg-slate-900 p-6 rounded-2xl w-full max-w-sm space-y-4">
-      <h3 class="text-xl font-bold">{{ title }}</h3>
-      <p class="text-gray-400">{{ message }}</p>
+<script setup lang="ts">
+const { t } = useSiteI18n();
 
-      <div class="flex gap-3 justify-end">
+defineProps<{
+  title: string;
+  message: string;
+}>();
+
+defineEmits(["cancel", "confirm"]);
+</script>
+
+<template>
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+    <div class="site-section w-full max-w-sm space-y-4 rounded-2xl border p-6">
+      <h3 class="text-xl font-bold text-slate-950 dark:text-white">{{ title }}</h3>
+      <p class="text-slate-500 dark:text-slate-400">{{ message }}</p>
+
+      <div class="flex justify-end gap-3">
         <button
-          class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           @click="$emit('cancel')"
         >
-          Cancel
+          {{ t("admin.cancel") }}
         </button>
 
         <button
-          class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700"
+          class="rounded-lg bg-red-600 px-4 py-2 hover:bg-red-700"
           @click="$emit('confirm')"
         >
-          Delete
+          {{ t("admin.delete") }}
         </button>
       </div>
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-defineProps<{
-  title: string;
-  message: string;
-}>();
-defineEmits(["cancel", "confirm"]);
-</script>

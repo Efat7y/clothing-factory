@@ -20,6 +20,7 @@ const route = useRoute();
 const { $supabase } = useNuxtApp();
 const { addItem, openCart } = useCart();
 const { has, toggle } = useWishlist();
+const { t } = useSiteI18n();
 
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -37,12 +38,12 @@ const ordering = ref(false);
 const orderMessage = ref<string | null>(null);
 const orderError = ref<string | null>(null);
 
-const categoryLabelMap: Record<string, string> = {
-  mens: "Men",
-  youth: "Youth",
-  womens: "Women",
-  kids: "Kids",
-};
+const categoryLabelMap = computed<Record<string, string>>(() => ({
+  mens: t("category.mens"),
+  youth: t("category.youth"),
+  womens: t("category.womens"),
+  kids: t("category.kids"),
+}));
 
 const fetchProduct = async () => {
   try {
@@ -53,7 +54,7 @@ const fetchProduct = async () => {
       .single();
 
     if (fetchError || !data) {
-      error.value = "Product not found";
+      error.value = t("product.notFound");
       return;
     }
 
@@ -61,7 +62,7 @@ const fetchProduct = async () => {
     const parsedSizes = Array.isArray(product.value.sizes) ? product.value.sizes : [];
     selectedSize.value = parsedSizes[0] || "";
   } catch {
-    error.value = "Failed to load product";
+    error.value = t("product.loadFailed");
   } finally {
     loading.value = false;
   }
@@ -87,7 +88,7 @@ const subtotal = computed(() => currentPrice.value * quantity.value);
 
 const categoryLabel = computed(() => {
   const key = product.value?.category || "mens";
-  return categoryLabelMap[key] || key;
+  return categoryLabelMap.value[key] || key;
 });
 
 const setImage = (index: number) => {
@@ -173,13 +174,13 @@ const normalizePhone = (value: string) => {
 const placeOrder = async () => {
   if (!product.value) return;
   if (!selectedSize.value) {
-    orderError.value = "Please select a size.";
+    orderError.value = t("product.selectSize");
     return;
   }
 
   const normalizedPhone = normalizePhone(customerPhone.value);
   if (!customer.value.trim() || !normalizedPhone) {
-    orderError.value = "Please enter your name and phone number.";
+    orderError.value = t("product.enterNamePhone");
     return;
   }
 
@@ -207,7 +208,7 @@ const placeOrder = async () => {
     return;
   }
 
-  orderMessage.value = "Order placed successfully.";
+  orderMessage.value = t("product.orderSuccess");
   quantity.value = 1;
 };
 
@@ -225,12 +226,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
-  <div class="mx-auto max-w-7xl px-6 py-12 text-slate-300">
+  <div class="mx-auto max-w-7xl px-6 py-12 text-slate-700 dark:text-slate-300">
     <div v-if="loading" class="skeleton h-96" />
     <div v-else-if="error">{{ error }}</div>
 
     <template v-else>
-      <h1 class="mb-10 text-5xl font-black text-white">Product Details</h1>
+      <h1 class="mb-10 text-5xl font-black text-slate-950 dark:text-white">{{ t("product.details") }}</h1>
 
       <div class="grid gap-12 lg:grid-cols-[1.35fr_1fr]">
         <div>
@@ -274,30 +275,30 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         </div>
 
         <div class="space-y-5 pt-2">
-          <h2 class="text-4xl font-black uppercase text-white">
+          <h2 class="text-4xl font-black uppercase text-slate-950 dark:text-white">
             {{ product?.name }}
           </h2>
 
           <div class="flex items-center gap-3 text-sm">
             <span class="text-amber-500">* * * * *</span>
-            <span>stock: 82</span>
+            <span>{{ t("product.stock") }}</span>
           </div>
 
           <p class="max-w-xl text-lg">
-            {{ product?.description || "No description" }}
+            {{ product?.description || t("product.noDescription") }}
           </p>
 
-          <p>Brand: <span class="text-blue-400">{{ categoryLabel }}</span></p>
-          <p>Availability: In Stock</p>
+          <p>{{ t("product.brand") }}: <span class="text-blue-400">{{ categoryLabel }}</span></p>
+          <p>{{ t("product.availability") }}: {{ t("product.inStock") }}</p>
 
           <p class="text-3xl">
             <span class="mr-2 text-xl text-slate-500 line-through">EGP {{ Math.round(currentPrice * 1.2) }}</span>
-            From <span class="font-bold text-slate-100">EGP {{ currentPrice }}</span>
+            {{ t("product.from") }} <span class="font-bold text-slate-100">EGP {{ currentPrice }}</span>
           </p>
 
           <div v-if="Array.isArray(product?.sizes) && product?.sizes.length" class="space-y-2">
-            <p class="text-sm font-semibold text-slate-300">
-              Choose Size
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+              {{ t("product.chooseSize") }}
             </p>
             <div class="flex flex-wrap gap-2">
               <button
@@ -313,14 +314,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
           </div>
 
           <div class="space-y-2">
-            <p class="text-3xl text-white">Quantity</p>
-            <div class="inline-flex items-center gap-6 rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-xl">
+            <p class="text-3xl text-slate-950 dark:text-white">{{ t("product.quantity") }}</p>
+            <div class="inline-flex items-center gap-6 rounded-full border border-slate-300 bg-white px-4 py-2 text-xl dark:border-slate-700 dark:bg-slate-900">
               <button class="font-bold" @click="decrementQty">-</button>
-              <span class="min-w-6 text-center text-base font-semibold text-white">{{ quantity }}</span>
+              <span class="min-w-6 text-center text-base font-semibold text-slate-950 dark:text-white">{{ quantity }}</span>
               <button class="font-bold" @click="incrementQty">+</button>
             </div>
             <p class="text-2xl">
-              Subtotal:
+              {{ t("product.subtotal") }}:
               <span class="font-semibold text-slate-100">EGP {{ subtotal }}</span>
             </p>
           </div>
@@ -329,7 +330,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
             class="w-full rounded-xl bg-blue-600 px-5 py-4 text-2xl font-semibold text-white transition hover:bg-blue-500"
             @click="addToCart"
           >
-            Add to Cart
+            {{ t("product.addToCart") }}
           </button>
 
           <button
@@ -338,27 +339,27 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
             @click="toggleWishlist"
           >
             <Heart :size="16" :fill="has(product?.id || '') ? 'currentColor' : 'none'" />
-            {{ has(product?.id || '') ? "Remove from Wishlist" : "Add to Wishlist" }}
+            {{ has(product?.id || '') ? t("product.removeWishlist") : t("product.addWishlist") }}
           </button>
 
-          <div class="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-            <p class="text-sm font-semibold text-slate-300">Place Order</p>
+          <div class="site-section space-y-3 rounded-2xl border p-4">
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">{{ t("product.placeOrder") }}</p>
             <input
               v-model="customer"
-              placeholder="Your name"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none transition focus:border-blue-500"
+              :placeholder="t('product.name')"
+              class="site-input w-full rounded-xl border px-3 py-2 outline-none transition focus:border-blue-500"
             >
             <input
               v-model="customerPhone"
               type="tel"
-              placeholder="Phone number"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none transition focus:border-blue-500"
+              :placeholder="t('product.phone')"
+              class="site-input w-full rounded-xl border px-3 py-2 outline-none transition focus:border-blue-500"
             >
             <input
               v-model="customerEmail"
               type="email"
-              placeholder="Email (optional, for international orders)"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none transition focus:border-blue-500"
+              :placeholder="t('product.emailOptionalIntl')"
+              class="site-input w-full rounded-xl border px-3 py-2 outline-none transition focus:border-blue-500"
             >
 
             <button
@@ -366,7 +367,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
               :disabled="ordering"
               @click="placeOrder"
             >
-              {{ ordering ? "Placing..." : "Place Order" }}
+              {{ ordering ? t("product.placing") : t("product.orderNow") }}
             </button>
 
             <p v-if="orderError" class="text-sm text-red-400">{{ orderError }}</p>
@@ -386,7 +387,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
           class="absolute right-6 top-6 rounded-xl bg-black/80 px-4 py-2 text-sm text-white ring-1 ring-slate-700 hover:bg-black"
           @click="closePreview"
         >
-          Close
+          {{ t("product.close") }}
         </button>
 
         <div class="flex h-full w-full items-center justify-center p-6">

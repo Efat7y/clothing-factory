@@ -1,8 +1,11 @@
 export default defineEventHandler((event) => {
   const token = getCookie(event, "token");
+  const config = useRuntimeConfig();
+  const adminEmail = String(config.adminEmail || "admin@site.com").trim().toLowerCase();
+  const normalizedToken = String(token || "").trim().toLowerCase();
 
-  if (!token || token !== "admin@site.com") {
+  if (!normalizedToken || normalizedToken !== adminEmail) {
     throw createError({ statusCode: 401 });
   }
-  return { user: { email: token } };
+  return { user: { email: normalizedToken } };
 });

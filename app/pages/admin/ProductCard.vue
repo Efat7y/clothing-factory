@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { computed, ref } from "vue";
 
 const props = defineProps<{
   product: {
@@ -12,94 +12,68 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits(["delete"]);
+const { t } = useSiteI18n();
 const open = ref(false);
 
-// أول صورة أو فاضية
-const coverImage = computed(() => {
-  return props.product.images?.[0] || props.product.image || "";
-});
+const coverImage = computed(() => props.product.images?.[0] || props.product.image || "");
 </script>
 
 <template>
   <div
-    class="group relative overflow-hidden rounded-2xl
-           border border-slate-800
-           bg-gradient-to-br from-slate-900 to-slate-800
-           transition hover:-translate-y-1
-           hover:border-blue-500 hover:shadow-xl
-           hover:shadow-blue-500/20"
+    class="group relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800 transition hover:-translate-y-1 hover:border-blue-500 hover:shadow-xl hover:shadow-blue-500/20"
     @click="open = false"
   >
-    <!-- Image -->
-    <div class="h-40 bg-slate-800 overflow-hidden">
+    <div class="h-40 overflow-hidden bg-slate-800">
       <img
         v-if="coverImage"
         :src="coverImage"
-        class="h-full w-full object-cover
-               group-hover:scale-105 transition"
+        class="h-full w-full object-cover transition group-hover:scale-105"
       >
       <div
         v-else
-        class="h-full flex items-center justify-center
-               text-slate-500"
+        class="flex h-full items-center justify-center text-slate-500"
       >
-        No Image
+        {{ t("admin.noImage") }}
       </div>
     </div>
 
-    <!-- Content -->
-    <div class="p-4 space-y-2">
-      <h3 class="font-semibold text-white line-clamp-1">
+    <div class="space-y-2 p-4">
+      <h3 class="line-clamp-1 font-semibold text-white">
         {{ product.name }}
       </h3>
-      <p class="text-slate-400 text-sm">
-        ج.م {{ product.price }}
+      <p class="text-sm text-slate-400">
+        EGP {{ product.price }}
       </p>
     </div>
 
-    <!-- Dropdown trigger -->
     <button
-      class="absolute top-3 right-3
-             w-9 h-9 rounded-lg
-             bg-slate-800/80 text-slate-300
-             flex items-center justify-center
-             hover:bg-slate-700 transition"
+      class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800/80 text-slate-300 transition hover:bg-slate-700"
       @click.stop="open = !open"
     >
-      ⋮
+      ...
     </button>
 
-    <!-- Dropdown -->
     <div
       v-if="open"
-      class="absolute top-14 right-3 z-20
-             w-40 rounded-xl
-             bg-slate-900 border border-slate-800
-             shadow-xl overflow-hidden"
+      class="absolute right-3 top-14 z-20 w-40 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-xl"
     >
-      <!-- Edit -->
       <NuxtLink
         :to="`/admin/products/${product.id}/edit`"
-        class="flex items-center gap-3 px-4 py-3
-               text-slate-300 hover:bg-slate-800 transition"
+        class="flex items-center gap-3 px-4 py-3 text-slate-300 transition hover:bg-slate-800"
       >
-        <span class="text-blue-400">✏️</span>
-        Edit
+        <span class="text-blue-400">E</span>
+        {{ t("admin.edit") }}
       </NuxtLink>
 
       <div class="h-px bg-slate-800" />
 
-      <!-- Delete -->
       <button
-        class="w-full flex items-center gap-3 px-4 py-3
-               text-red-400 hover:bg-red-500/10 transition"
+        class="flex w-full items-center gap-3 px-4 py-3 text-red-400 transition hover:bg-red-500/10"
         @click.stop="emit('delete', product.id); open = false"
       >
-        <span>🗑️</span>
-        Delete
+        <span>D</span>
+        {{ t("admin.delete") }}
       </button>
     </div>
   </div>
 </template>
-
-

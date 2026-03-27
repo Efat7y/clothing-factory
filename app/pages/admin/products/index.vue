@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useProducts } from "~/composables/useProducts";
-
 import ProductCard from "~/components/dashboard/ProductCard.vue";
 import ProductForm from "~/components/dashboard/ProductForm.vue";
 import ConfirmModal from "~/components/dashboard/ConfirmModal.vue";
@@ -12,6 +11,7 @@ definePageMeta({
 });
 
 const { products, loading, error, fetchProducts, addProduct, deleteProduct } = useProducts();
+const { t } = useSiteI18n();
 
 const showConfirm = ref(false);
 const selectedId = ref<string | null>(null);
@@ -23,7 +23,8 @@ const openDelete = (id: string) => {
 };
 
 const confirmDelete = async () => {
-  await deleteProduct(selectedId.value!);
+  if (!selectedId.value) return;
+  await deleteProduct(selectedId.value);
   await fetchProducts();
   showConfirm.value = false;
 };
@@ -42,7 +43,7 @@ const handleAddProduct = async (payload: {
   try {
     await addProduct(payload);
   } catch (error: unknown) {
-    addError.value = error instanceof Error ? error.message : "Failed to add product";
+    addError.value = error instanceof Error ? error.message : t("admin.addProductFailed");
   }
 };
 
@@ -51,19 +52,22 @@ onMounted(fetchProducts);
 
 <template>
   <div class="space-y-8">
-    <h1 class="text-3xl font-bold">Products</h1>
+    <div>
+      <h1 class="text-3xl font-bold text-slate-950 dark:text-white">{{ t("admin.productsTitle") }}</h1>
+    </div>
 
     <ProductForm @submit="handleAddProduct" />
-    <p v-if="addError" class="text-sm text-red-400">
+
+    <p v-if="addError" class="text-sm text-red-500 dark:text-red-300">
       {{ addError }}
     </p>
-    <p v-if="error" class="text-sm text-red-400">
+    <p v-if="error" class="text-sm text-red-500 dark:text-red-300">
       {{ error }}
     </p>
 
     <div
       v-if="!loading"
-      class="grid sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6"
+      class="grid gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
     >
       <ProductCard
         v-for="p in products"
@@ -75,8 +79,8 @@ onMounted(fetchProducts);
 
     <ConfirmModal
       v-if="showConfirm"
-      title="Delete Product"
-      message="Are you sure?"
+      :title="t('admin.deleteProductTitle')"
+      :message="t('admin.areYouSure')"
       @confirm="confirmDelete"
       @cancel="showConfirm = false"
     />

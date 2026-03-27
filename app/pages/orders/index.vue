@@ -16,8 +16,6 @@ type Order = {
   phone?: string;
   email?: string;
   notes?: string | null;
-  addons?: string[] | null;
-  addon_selections?: string[] | null;
 };
 
 type OrderEditForm = {
@@ -27,12 +25,12 @@ type OrderEditForm = {
   size: string;
   quantity: number;
   notes: string;
-  addons: string[];
 };
 
 const phone = ref("");
 const email = ref("");
 const route = useRoute();
+const { t } = useSiteI18n();
 const loading = ref(false);
 const error = ref<string | null>(null);
 const orders = ref<Order[]>([]);
@@ -42,14 +40,6 @@ const savingOrderId = ref<string | null>(null);
 const cancellingOrderId = ref<string | null>(null);
 const orderActionMessage = ref<string | null>(null);
 
-const addonOptions = [
-  "Gift wrap",
-  "Priority delivery",
-  "Custom message card",
-  "Extra packaging",
-  "Try-before-delivery note",
-];
-
 const orderForm = reactive<OrderEditForm>({
   customer: "",
   phone: "",
@@ -57,7 +47,6 @@ const orderForm = reactive<OrderEditForm>({
   size: "",
   quantity: 1,
   notes: "",
-  addons: [],
 });
 
 const selectedOrder = computed(() =>
@@ -84,14 +73,6 @@ const resetFormFromOrder = (order: Order) => {
   orderForm.size = order.size ?? "";
   orderForm.quantity = Math.max(1, Number(order.quantity ?? 1));
   orderForm.notes = (order.notes ?? "") as string;
-
-  const existingAddons = Array.isArray(order.addons)
-    ? order.addons
-    : Array.isArray(order.addon_selections)
-      ? order.addon_selections
-      : [];
-
-  orderForm.addons = existingAddons.filter((item): item is string => typeof item === "string");
 };
 
 const selectOrder = (order: Order) => {
@@ -155,7 +136,7 @@ const saveOrderChanges = async () => {
   if (!selectedOrder.value) return;
 
   if (!orderForm.customer.trim() || !orderForm.phone.trim()) {
-    error.value = "Name and phone are required.";
+    error.value = t("orders.namePhoneRequired");
     return;
   }
 
@@ -174,12 +155,11 @@ const saveOrderChanges = async () => {
         size: orderForm.size.trim() || null,
         quantity: Math.max(1, Number(orderForm.quantity || 1)),
         notes: orderForm.notes.trim() || null,
-        addons: orderForm.addons,
       },
     });
 
     syncUpdatedOrder(updatedOrder);
-    orderActionMessage.value = "Order updated successfully.";
+    orderActionMessage.value = t("orders.updated");
   } catch (updateError) {
     error.value = resolveErrorMessage(updateError, "Failed to update order.");
     savingOrderId.value = null;
@@ -206,7 +186,7 @@ const cancelOrder = async () => {
     });
 
     syncUpdatedOrder(cancelledOrder);
-    orderActionMessage.value = "Order cancelled.";
+    orderActionMessage.value = t("orders.cancelled");
   } catch (cancelError) {
     error.value = resolveErrorMessage(cancelError, "Failed to cancel order.");
     cancellingOrderId.value = null;
@@ -234,9 +214,9 @@ watch(
 <template>
   <div class="mx-auto max-w-5xl space-y-8 px-6 py-12">
     <div>
-      <h1 class="text-3xl font-bold text-white">Your Orders</h1>
-      <p class="mt-1 text-slate-400">
-        Enter your phone number to view and manage your orders.
+      <h1 class="text-3xl font-bold text-slate-950 dark:text-white">{{ t("orders.title") }}</h1>
+      <p class="mt-1 text-slate-500 dark:text-slate-400">
+        {{ t("orders.subtitle") }}
       </p>
     </div>
 
@@ -245,27 +225,27 @@ watch(
         v-model="phone"
         type="tel"
         required
-        placeholder="Phone number"
-        class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white"
+        :placeholder="t('orders.phone')"
+        class="site-input flex-1 rounded-xl border px-4 py-3"
       >
       <input
         v-model="email"
         type="email"
-        placeholder="Email (optional)"
-        class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white"
+        :placeholder="t('orders.emailOptional')"
+        class="site-input flex-1 rounded-xl border px-4 py-3"
       >
       <button
         class="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-500"
       >
-        Search
+        {{ t("orders.search") }}
       </button>
     </form>
 
-    <p v-if="error" class="text-sm text-red-400">
+    <p v-if="error" class="text-sm text-red-500 dark:text-red-400">
       {{ error }}
     </p>
 
-    <p v-if="orderActionMessage" class="text-sm text-green-400">
+    <p v-if="orderActionMessage" class="text-sm text-green-600 dark:text-green-400">
       {{ orderActionMessage }}
     </p>
 
@@ -273,15 +253,15 @@ watch(
       <div
         v-for="i in 4"
         :key="i"
-        class="h-20 animate-pulse rounded-xl bg-slate-800"
+        class="h-20 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
       />
     </div>
 
     <div
       v-else-if="orders.length === 0 && phone"
-      class="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-400"
+      class="site-section rounded-2xl border p-6 text-slate-500 dark:text-slate-400"
     >
-      No orders found for this phone number.
+      {{ t("orders.none") }}
     </div>
 
     <div v-else class="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
@@ -289,20 +269,20 @@ watch(
         <button
           v-for="order in orders"
           :key="order.id"
-          class="w-full rounded-2xl border border-slate-800 bg-slate-900 p-4 text-left transition hover:border-slate-600"
+          class="site-section w-full rounded-2xl border p-4 text-left transition hover:border-slate-400 dark:hover:border-slate-600"
           :class="selectedOrderId === order.id ? 'ring-1 ring-blue-500' : ''"
           @click="selectOrder(order)"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p class="font-semibold text-white">
-                {{ order.product_name || "Product" }}
+              <p class="font-semibold text-slate-950 dark:text-white">
+                {{ order.product_name || t("orders.productFallback") }}
               </p>
-              <p class="text-sm text-slate-400">
-                Size: {{ order.size || "-" }} | Qty: {{ order.quantity || 1 }}
+              <p class="text-sm text-slate-500 dark:text-slate-400">
+                {{ t("orders.size") }}: {{ order.size || "-" }} | {{ t("orders.quantity") }}: {{ order.quantity || 1 }}
               </p>
               <p class="text-xs text-slate-500">
-                {{ order.customer || "Customer" }} | {{ order.phone || "-" }}
+                {{ order.customer || t("orders.customerFallback") }} | {{ order.phone || "-" }}
               </p>
             </div>
 
@@ -311,72 +291,72 @@ watch(
                 EGP {{ order.price ?? "-" }}
               </p>
               <p class="text-sm" :class="(order.status || 'pending') === 'cancelled' ? 'text-red-400' : 'text-slate-400'">
-                {{ order.status || "pending" }}
+                {{ order.status || t("orders.pending") }}
               </p>
             </div>
           </div>
         </button>
       </div>
 
-      <div v-if="selectedOrder" class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 class="text-xl font-semibold text-white">Order Details</h2>
+      <div v-if="selectedOrder" class="site-section rounded-2xl border p-5">
+        <h2 class="text-xl font-semibold text-slate-950 dark:text-white">{{ t("orders.details") }}</h2>
         <p class="mt-1 text-xs text-slate-500">
-          Order ID: {{ selectedOrder.id }}
+          {{ t("orders.orderId") }}: {{ selectedOrder.id }}
         </p>
 
         <div class="mt-5 space-y-3">
           <div>
-            <label class="mb-1 block text-xs text-slate-400">Customer Name</label>
+            <label class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t("orders.customerName") }}</label>
             <input
               v-model="orderForm.customer"
               type="text"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+              class="site-input w-full rounded-xl border px-3 py-2"
               :disabled="!isPendingOrder(selectedOrder)"
             >
           </div>
 
           <div>
-            <label class="mb-1 block text-xs text-slate-400">Phone</label>
+            <label class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t("orders.phoneLabel") }}</label>
             <input
               v-model="orderForm.phone"
               type="tel"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+              class="site-input w-full rounded-xl border px-3 py-2"
               :disabled="!isPendingOrder(selectedOrder)"
             >
           </div>
 
           <div>
-            <label class="mb-1 block text-xs text-slate-400">Email</label>
+            <label class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t("orders.emailLabel") }}</label>
             <input
               v-model="orderForm.email"
               type="email"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+              class="site-input w-full rounded-xl border px-3 py-2"
               :disabled="!isPendingOrder(selectedOrder)"
             >
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="mb-1 block text-xs text-slate-400">Size</label>
+              <label class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t("orders.size") }}</label>
               <input
                 v-model="orderForm.size"
                 type="text"
-                class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                class="site-input w-full rounded-xl border px-3 py-2"
                 :disabled="!isPendingOrder(selectedOrder)"
               >
             </div>
             <div>
-              <label class="mb-1 block text-xs text-slate-400">Quantity</label>
+              <label class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t("orders.quantity") }}</label>
               <div class="flex gap-2">
                 <input
                   v-model.number="orderForm.quantity"
                   type="number"
                   min="1"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                  class="site-input w-full rounded-xl border px-3 py-2"
                   :disabled="!isPendingOrder(selectedOrder)"
                 >
                 <button
-                  class="rounded-xl border border-slate-600 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                  class="rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
                   :disabled="!isPendingOrder(selectedOrder)"
                   @click="increaseQuantity"
                 >
@@ -387,32 +367,12 @@ watch(
           </div>
 
           <div>
-            <label class="mb-2 block text-xs text-slate-400">Order Add-ons</label>
-            <div class="flex flex-wrap gap-2">
-              <label
-                v-for="addon in addonOptions"
-                :key="addon"
-                class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300"
-              >
-                <input
-                  v-model="orderForm.addons"
-                  :value="addon"
-                  type="checkbox"
-                  class="h-3 w-3"
-                  :disabled="!isPendingOrder(selectedOrder)"
-                >
-                {{ addon }}
-              </label>
-            </div>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">Order Notes</label>
+            <label class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t("orders.notes") }}</label>
             <textarea
               v-model="orderForm.notes"
               rows="3"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-              placeholder="Any additional request"
+              class="site-input w-full rounded-xl border px-3 py-2"
+              :placeholder="t('orders.notesPlaceholder')"
               :disabled="!isPendingOrder(selectedOrder)"
             />
           </div>
@@ -423,7 +383,7 @@ watch(
               :disabled="!isPendingOrder(selectedOrder) || savingOrderId === selectedOrder.id"
               @click="saveOrderChanges"
             >
-              {{ savingOrderId === selectedOrder.id ? "Saving..." : "Save Changes" }}
+              {{ savingOrderId === selectedOrder.id ? t("orders.saving") : t("orders.save") }}
             </button>
 
             <button
@@ -431,22 +391,15 @@ watch(
               :disabled="!isPendingOrder(selectedOrder) || cancellingOrderId === selectedOrder.id"
               @click="cancelOrder"
             >
-              {{ cancellingOrderId === selectedOrder.id ? "Cancelling..." : "Cancel Order" }}
+              {{ cancellingOrderId === selectedOrder.id ? t("orders.cancelling") : t("orders.cancel") }}
             </button>
           </div>
 
-          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-400">
-            <p class="font-semibold text-slate-200">Suggested add-on categories:</p>
-            <p class="mt-1">Packaging: gift wrap, premium box</p>
-            <p>Delivery: express, specific time window</p>
-            <p>Personalization: message card, name print</p>
-            <p>After-sales: easy exchange, priority support</p>
-          </div>
         </div>
       </div>
 
-      <div v-else class="rounded-2xl border border-slate-800 bg-slate-900 p-5 text-slate-400">
-        Select an order to view details.
+      <div v-else class="site-section rounded-2xl border p-5 text-slate-500 dark:text-slate-400">
+        {{ t("orders.select") }}
       </div>
     </div>
   </div>

@@ -10,17 +10,18 @@ const route = useRoute();
 const router = useRouter();
 const { products, loading, error, fetchProducts } = useProducts();
 const { has, toggle } = useWishlist();
+const { t } = useSiteI18n();
 
 const allowedCategories = ["all", "mens", "youth", "womens", "kids"] as const;
 type CategoryKey = typeof allowedCategories[number];
 
-const categoryLabelMap: Record<CategoryKey, string> = {
-  all: "All",
-  mens: "Men",
-  youth: "Youth",
-  womens: "Women",
-  kids: "Kids",
-};
+const categoryLabelMap = computed<Record<CategoryKey, string>>(() => ({
+  all: t("category.all"),
+  mens: t("category.mens"),
+  youth: t("category.youth"),
+  womens: t("category.womens"),
+  kids: t("category.kids"),
+}));
 
 const selectedCategory = computed<CategoryKey>(() => {
   const queryValue = String(route.query.category || "all");
@@ -45,7 +46,7 @@ const coverImage = (product: {
 
 const categoryLabel = (category?: string | null) => {
   const key = (category || "mens") as CategoryKey;
-  return categoryLabelMap[key] || key;
+  return categoryLabelMap.value[key] || key;
 };
 
 const selectCategory = async (category: CategoryKey) => {
@@ -85,9 +86,9 @@ onMounted(fetchProducts);
 <template>
   <div class="mx-auto max-w-7xl space-y-8 px-6 py-12">
     <div>
-      <h1 class="text-3xl font-bold text-white">Products</h1>
+      <h1 class="text-3xl font-bold text-white">{{ t("products.title") }}</h1>
       <p class="mt-1 text-slate-400">
-        Browse all available products
+        {{ t("products.subtitle") }}
       </p>
     </div>
 
@@ -124,7 +125,7 @@ onMounted(fetchProducts);
       v-else-if="filteredProducts.length === 0"
       class="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-slate-400"
     >
-      No products found for {{ categoryLabelMap[selectedCategory] }}.
+      {{ t("products.notFound", { category: categoryLabelMap[selectedCategory] }) }}
     </div>
 
     <div
@@ -133,14 +134,14 @@ onMounted(fetchProducts);
     >
       <NuxtLink
         v-for="product in filteredProducts"
-        :key="product.id"
-        :to="`/products/${product.id}`"
-        class="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:-translate-y-1 hover:border-blue-500"
-      >
+          :key="product.id"
+          :to="`/products/${product.id}`"
+          class="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:-translate-y-1 hover:border-blue-500"
+        >
         <button
           class="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-600 bg-slate-950/85 text-slate-300 transition hover:border-red-400 hover:text-red-400"
           :class="has(product.id) ? 'border-red-500 text-red-400' : ''"
-          :aria-label="has(product.id) ? 'Remove from wishlist' : 'Add to wishlist'"
+          :aria-label="has(product.id) ? t('products.wishlistRemove') : t('products.wishlistAdd')"
           @click.prevent.stop="toggleWishlist(product)"
         >
           <Heart :size="16" :fill="has(product.id) ? 'currentColor' : 'none'" />
@@ -156,7 +157,7 @@ onMounted(fetchProducts);
             v-else
             class="flex h-full items-center justify-center text-slate-500"
           >
-            No image
+            {{ t("products.noImage") }}
           </div>
         </div>
 

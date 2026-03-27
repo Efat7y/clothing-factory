@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useUploadImages } from "~/composables/useUploadImages";
 
@@ -12,29 +12,24 @@ const route = useRoute();
 const router = useRouter();
 const { $supabase } = useNuxtApp();
 const { uploadImages } = useUploadImages();
+const { t } = useSiteI18n();
 
 const loading = ref(true);
 const saving = ref(false);
 const error = ref<string | null>(null);
 
-// form
 const name = ref("");
 const price = ref<number | null>(null);
 const image = ref<string>("");
 const file = ref<File | null>(null);
 
-// fetch product
 const fetchProduct = async () => {
   try {
     const id = route.params.id as string;
-    const { data, error: fetchError } = await $supabase
-      .from("products")
-      .select("*")
-      .eq("id", id)
-      .single();
+    const { data, error: fetchError } = await $supabase.from("products").select("*").eq("id", id).single();
 
     if (fetchError || !data) {
-      error.value = "Product not found";
+      error.value = t("admin.productNotFound");
       return;
     }
 
@@ -43,18 +38,16 @@ const fetchProduct = async () => {
     image.value = data.image || "";
   } catch (err) {
     console.error(err);
-    error.value = "Failed to load product";
+    error.value = t("admin.loadProductFailed");
   } finally {
     loading.value = false;
   }
 };
 
-// file change
 const handleFile = (e: Event) => {
   file.value = (e.target as HTMLInputElement).files?.[0] || null;
 };
 
-// save
 const saveProduct = async () => {
   if (!name.value.trim() || price.value === null) return;
 
@@ -63,7 +56,6 @@ const saveProduct = async () => {
   try {
     let imageUrl = image.value;
 
-    // upload new image if selected
     if (file.value) {
       const [uploaded] = await uploadImages([file.value]);
       if (uploaded) imageUrl = uploaded;
@@ -82,7 +74,7 @@ const saveProduct = async () => {
     router.push("/admin/products");
   } catch (err) {
     console.error(err);
-    alert("Failed to update product");
+    alert(t("admin.updateProductFailed"));
   } finally {
     saving.value = false;
   }
@@ -92,102 +84,86 @@ onMounted(fetchProduct);
 </script>
 
 <template>
-  <div class="max-w-3xl mx-auto space-y-10">
-    <!-- Header -->
+  <div class="mx-auto max-w-3xl space-y-10">
     <div>
-      <h1 class="text-3xl font-bold">Edit Product ✏️</h1>
-      <p class="text-slate-400 mt-1">
-        Update product information
+      <h1 class="text-3xl font-bold">{{ t("admin.editProduct") }}</h1>
+      <p class="mt-1 text-slate-400">
+        {{ t("admin.updateProductInfo") }}
       </p>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="space-y-4">
       <div class="skeleton h-10 w-2/3" />
       <div class="skeleton h-10" />
       <div class="skeleton h-52" />
     </div>
 
-    <!-- Error -->
     <div
       v-else-if="error"
-      class="rounded-xl border border-red-500/30
-             bg-red-500/10 p-6 text-red-400"
+      class="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-red-400"
     >
       {{ error }}
     </div>
 
-    <!-- Form -->
     <div
       v-else
-      class="rounded-2xl border border-slate-800
-             bg-slate-900 p-6 space-y-6"
+      class="space-y-6 rounded-2xl border border-slate-800 bg-slate-900 p-6"
     >
-      <!-- Name -->
       <div class="space-y-2">
         <label class="text-sm text-slate-400">
-          Product Name
+          {{ t("admin.productName") }}
         </label>
         <input
           v-model="name"
           class="input"
-          placeholder="Product name"
+          :placeholder="t('admin.productName')"
         >
       </div>
 
-      <!-- Price -->
       <div class="space-y-2">
         <label class="text-sm text-slate-400">
-          Price
+          {{ t("admin.priceLabel") }}
         </label>
         <input
           v-model.number="price"
           type="number"
           class="input"
-          placeholder="Price"
+          :placeholder="t('admin.priceLabel')"
         >
       </div>
 
-      <!-- Image -->
       <div class="space-y-3">
         <label class="text-sm text-slate-400">
-          Product Image
+          {{ t("admin.productImage") }}
         </label>
 
         <div
           v-if="image"
-          class="h-48 rounded-xl overflow-hidden
-                 border border-slate-800"
+          class="h-48 overflow-hidden rounded-xl border border-slate-800"
         >
           <img
             :src="image"
-            class="w-full h-full object-cover"
+            class="h-full w-full object-cover"
           >
         </div>
 
         <input type="file" @change="handleFile" >
       </div>
 
-      <!-- Actions -->
       <div class="flex items-center gap-4">
         <button
           :disabled="saving"
-          class="px-6 py-3 rounded-xl
-                 bg-blue-600 hover:bg-blue-500
-                 disabled:opacity-50 transition
-                 font-semibold"
+          class="rounded-xl bg-blue-600 px-6 py-3 font-semibold transition hover:bg-blue-500 disabled:opacity-50"
           @click="saveProduct"
         >
-          {{ saving ? "Saving..." : "Save Changes" }}
+          {{ saving ? t("admin.saving") : t("admin.saveChanges") }}
         </button>
 
         <NuxtLink
           to="/admin/products"
-          class="px-6 py-3 rounded-xl
-                 bg-slate-800 hover:bg-slate-700
-                 transition"
+          class="rounded-xl bg-slate-800 px-6 py-3 transition hover:bg-slate-700"
         >
-          Cancel
+          {{ t("admin.cancel") }}
         </NuxtLink>
       </div>
     </div>
@@ -198,13 +174,10 @@ onMounted(fetchProduct);
 @reference "tailwindcss";
 
 .input {
-  @apply w-full rounded-xl bg-slate-800
-         border border-slate-700
-         px-4 py-2 text-white
-         focus:outline-none focus:border-blue-500;
+  @apply w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-white focus:outline-none focus:border-blue-500;
 }
 
 .skeleton {
-  @apply rounded-xl bg-slate-800 animate-pulse;
+  @apply animate-pulse rounded-xl bg-slate-800;
 }
 </style>
